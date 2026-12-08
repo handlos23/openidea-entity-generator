@@ -200,11 +200,21 @@ fn find_matching_paren(source: &str, open: usize) -> Option<usize> {
     let chars: Vec<char> = source.chars().collect();
     let mut depth = 0i32;
     let mut quote = false;
-    for (idx, &c) in chars.iter().enumerate().skip(open) {
+    let mut i = open;
+    while i < chars.len() {
+        let c = chars[i];
         if quote {
+            // Mirror strip_sql_comments / split_top_level: a backslash inside
+            // a string escapes the following character, so an escaped quote
+            // (`user\'s`) must not close the string early.
+            if c == '\\' && i + 1 < chars.len() {
+                i += 2;
+                continue;
+            }
             if c == '\'' {
                 quote = false;
             }
+            i += 1;
             continue;
         }
         match c {
@@ -214,11 +224,12 @@ fn find_matching_paren(source: &str, open: usize) -> Option<usize> {
                 depth -= 1;
                 if depth == 0 {
                     // Convert char index to byte index.
-                    return source.char_indices().nth(idx).map(|(b, _)| b);
+                    return source.char_indices().nth(i).map(|(b, _)| b);
                 }
             }
             _ => {}
         }
+        i += 1;
     }
     None
 }
@@ -542,5 +553,22 @@ CREATE TABLE `sys_user` (
         let table = parse_table(src).unwrap();
         assert_eq!(table.sql_name, "t");
         assert_eq!(table.columns.len(), 1);
+    }
+
+    #[test]
+    fn escaped_quote_in_comment_does_not_close_column_list() {
+        // Exact DDL from review: the apostrophe in 'user\'s identifier' is
+        // backslash-escaped. find_matching_paren must skip it, otherwise the
+        // string closes early and the column list never balances.
+        let src = r"CREATE TABLE users (id BIGINT COMMENT 'user\'s identifier', name VARCHAR(64));";
+        let table = parse_table(src).unwrap();
+        assert_eq!(table.sql_name, "users");
+        assert_eq!(table.class_name, "Users");
+        assert_eq!(table.columns.len(), 2);
+        assert_eq!(table.columns[0].sql_name, "id");
+        assert_eq!(table.columns[0].java_type, "Long");
+        assert_eq!(table.columns[0].comment, "user's identifier");
+        assert_eq!(table.columns[1].sql_name, "name");
+        assert_eq!(table.columns[1].java_type, "String");
     }
 }

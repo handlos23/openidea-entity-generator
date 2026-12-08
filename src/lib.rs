@@ -330,6 +330,32 @@ mod tests {
     }
 
     #[test]
+    fn generate_view_accepts_ddl_with_escaped_quote_in_comment() {
+        // Entry-point regression for the review defect: the public view
+        // handler previously returned "No valid CREATE TABLE statement found".
+        let host = MockHost::install().with_capabilities(&["storage"]);
+        let ddl = r"CREATE TABLE users (id BIGINT COMMENT 'user\'s identifier', name VARCHAR(64));";
+        let mut plugin = EntityGenerator;
+        plugin
+            .handle(
+                VIEW,
+                ViewEvent::Message(
+                    json!({"op":"generate","ddl":ddl,"style":"plain","package":""}).to_string(),
+                ),
+                &host.invocation(),
+            )
+            .unwrap();
+        let raw = host.view_messages().pop().unwrap().1;
+        let reply: Value = serde_json::from_str(&raw).unwrap();
+        assert_eq!(reply["op"], "generated", "{raw}");
+        assert_eq!(reply["className"], "Users", "{raw}");
+        let output = reply["output"].as_str().unwrap();
+        assert!(output.contains("private Long id;"), "{output}");
+        assert!(output.contains("private String name;"), "{output}");
+        assert!(!raw.contains("No valid CREATE TABLE"), "{raw}");
+    }
+
+    #[test]
     fn load_editor_posts_ddl_to_view() {
         let host = MockHost::install().with_capabilities(&["editor.read"]);
         host.open_editor("/p/schema.sql", "sql", ddl(), &[]);
