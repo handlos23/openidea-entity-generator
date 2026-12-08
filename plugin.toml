@@ -1,0 +1,44 @@
+id = "handlos23.entity-generator"
+name = "Entity Generator"
+version = "0.1.0"
+description = """Entity Generator turns a CREATE TABLE statement into a Java entity class, entirely inside OpenIDEA.
+
+- Parse CREATE TABLE DDL pasted into the view or loaded from the focused editor
+- Generate a plain Java class with getters/setters, or a compact Lombok @Data class
+- Map common SQL column types to Java types (BIGINT, DECIMAL, DATETIME, JSON, BLOB and more)
+- Preserve column comments as Javadoc and detect primary keys and NOT NULL columns
+- Copy the generated class to the clipboard or save it into src/main/java/<package>/
+- Never overwrite an existing file
+- English and Chinese interface
+- Pure local generation: no database connection and no network access"""
+authors = ["handlos23"]
+license = "MIT"
+change-notes = """0.1.0 — Initial release: CREATE TABLE parsing, plain/Lombok Java entity generation, type mapping, copy and save actions, English/Chinese interface."""
+categories = ["tools"]
+icon = "icon.svg"
+engines.openidea = "^1.4"
+wasm = "dist/plugin.wasm"
+activation = ["on-view:entity-generator", "on-command:*"]
+
+[capabilities]
+required = ["storage", "editor.read", "project.read", "project.write", "clipboard"]
+
+[[contributes.views]]
+id = "entity-generator"
+title = "Entity Generator"
+icon = "icon.svg"
+location = "right"
+
+[[contributes.commands]]
+id = "open"
+title = "Entity Generator: Open"
+category = "Entity Generator"
+
+[[contributes.commands]]
+id = "generate"
+title = "Entity Generator: Generate from Editor"
+category = "Entity Generator"
+
+[[contributes.menus]]
+menu = "tools"
+command = "open"

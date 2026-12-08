@@ -1,0 +1,6 @@
+{
+  "Entity Generator turns a CREATE TABLE statement into a Java entity class, entirely inside OpenIDEA.\n\n- Parse CREATE TABLE DDL pasted into the view or loaded from the focused editor\n- Generate a plain Java class with getters/setters, or a compact Lombok @Data class\n- Map common SQL column types to Java types (BIGINT, DECIMAL, DATETIME, JSON, BLOB and more)\n- Preserve column comments as Javadoc and detect primary keys and NOT NULL columns\n- Copy the generated class to the clipboard or save it into src/main/java/<package>/\n- Never overwrite an existing file\n- English and Chinese interface\n- Pure local generation: no database connection and no network access": "Entity Generator 在 OpenIDEA 中把 CREATE TABLE 语句转换为 Java 实体类，全程本地完成。\n\n- 解析粘贴到窗口的 CREATE TABLE DDL，或从当前编辑器加载\n- 生成带 getter/setter 的普通 Java 类，或简洁的 Lombok @Data 类\n- 将常见 SQL 列类型映射为 Java 类型（BIGINT、DECIMAL、DATETIME、JSON、BLOB 等）\n- 列注释转为 Javadoc，识别主键和 NOT NULL 列\n- 复制生成的类到剪贴板，或保存到 src/main/java/<包名>/\n- 绝不覆盖已存在的文件\n- 一个窗口内提供中英文界面\n- 纯本地生成：不连接数据库、不访问网络",
+  "0.1.0 — Initial release: CREATE TABLE parsing, plain/Lombok Java entity generation, type mapping, copy and save actions, English/Chinese interface.": "0.1.0 — 首个版本：CREATE TABLE 解析、普通/Lombok Java 实体生成、类型映射、复制与保存，以及中英文界面。",
+  "Entity Generator: Open": "Entity Generator：打开",
+  "Entity Generator: Generate from Editor": "Entity Generator：从编辑器生成"
+}

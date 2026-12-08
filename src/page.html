@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root { color-scheme: dark; }
+  :root[data-theme="light"] { color-scheme: light; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; min-height: 100%; background: transparent; }
+  body {
+    color: var(--openidea-fg, #ddd);
+    font: 12px/1.5 var(--openidea-font-ui, system-ui, sans-serif);
+    padding: 8px;
+  }
+  button {
+    border: 1px solid var(--openidea-border, #555);
+    border-radius: 5px;
+    background: var(--openidea-bg-input, #333);
+    color: var(--openidea-fg-strong, #fff);
+    padding: 5px 10px;
+    cursor: pointer;
+  }
+  button:hover { background: var(--openidea-bg-hover, #444); }
+  button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible {
+    outline: 2px solid var(--openidea-focus-ring, #4b8bff);
+    outline-offset: 1px;
+  }
+  button:disabled { opacity: 0.55; cursor: default; }
+  .bar { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
+  .bar .spacer { flex: 1; }
+  label { font-size: 11px; color: var(--openidea-fg-muted, #aaa); }
+  input[type="text"] {
+    padding: 4px 8px;
+    border: 1px solid var(--openidea-border, #555);
+    border-radius: 5px;
+    background: var(--openidea-bg-input, #333);
+    color: var(--openidea-fg-strong, #fff);
+    font: 12px/1.5 var(--openidea-font-mono, ui-monospace, monospace);
+  }
+  #package { min-width: 180px; }
+  select {
+    border: 1px solid var(--openidea-border, #555);
+    border-radius: 5px;
+    background: var(--openidea-bg-input, #333);
+    color: var(--openidea-fg-strong, #fff);
+    padding: 3px 6px;
+  }
+  textarea {
+    width: 100%;
+    min-height: 160px;
+    resize: vertical;
+    padding: 8px;
+    border: 1px solid var(--openidea-border, #555);
+    border-radius: 6px;
+    background: var(--openidea-bg-input, #333);
+    color: var(--openidea-fg-strong, #fff);
+    font: 12px/1.55 var(--openidea-font-mono, ui-monospace, monospace);
+    tab-size: 2;
+  }
+  #output { min-height: 200px; }
+  .status { font-size: 11px; color: var(--openidea-fg-muted, #aaa); margin-top: 6px; }
+  .status[data-error="true"] { color: var(--openidea-error-fg, #ff8080); }
+  .hint { margin: 6px 0 0; font-size: 11px; color: var(--openidea-fg-muted, #aaa); }
+  .label-row { margin: 8px 0 4px; }
+</style>
+</head>
+<body>
+<div class="bar">
+  <button id="generate" title="Ctrl+Enter">Generate / 生成</button>
+  <button id="loadEditor">Load from editor / 从编辑器加载</button>
+  <button id="copy">Copy / 复制</button>
+  <button id="save">Save to project / 保存到项目</button>
+  <span class="spacer"></span>
+  <label for="language">Language</label>
+  <select id="language">
+    <option value="en">English</option>
+    <option value="zh">中文</option>
+  </select>
+</div>
+<div class="bar">
+  <label for="style">Style / 风格</label>
+  <select id="style">
+    <option value="plain">Plain (getters/setters)</option>
+    <option value="lombok">Lombok (@Data)</option>
+  </select>
+  <label for="package">Package / 包名</label>
+  <input type="text" id="package" placeholder="com.example.entity">
+  <label for="fileName">File / 文件名</label>
+  <input type="text" id="fileName" placeholder="User.java">
+</div>
+<div class="label-row" id="ddlLabel">CREATE TABLE DDL / 建表语句</div>
+<textarea id="ddl" spellcheck="false" placeholder="CREATE TABLE `user` (`id` BIGINT NOT NULL, `name` VARCHAR(64), PRIMARY KEY (`id`));"></textarea>
+<div class="label-row" id="outLabel">Generated Java / 生成的 Java 代码</div>
+<textarea id="output" spellcheck="false" readonly></textarea>
+<p class="status" id="status"></p>
+<p class="hint" id="hint"></p>
+<script>
+(function () {
+  "use strict";
+  const STRINGS = {
+    en: {
+      ready: "Ready. Paste a CREATE TABLE statement or load it from an editor.",
+      generating: "Generating entity…",
+      generated: "Entity generated. Review it before saving.",
+      loaded: "DDL loaded from the editor.",
+      copied: "Copied to clipboard.",
+      saved: "Saved to the project.",
+      noBridge: "OpenIDEA bridge is unavailable in this preview.",
+      noDdl: "Paste a CREATE TABLE statement first.",
+      noContent: "Nothing to copy or save. Generate an entity first.",
+      enterFileName: "Enter a file name first.",
+      hint: "Supports MySQL and PostgreSQL CREATE TABLE. Generation is local; no database connection is used.",
+      generate: "Generate", load: "Load from editor", copy: "Copy", save: "Save to project",
+      ddlLabel: "CREATE TABLE DDL", outLabel: "Generated Java"
+    },
+    zh: {
+      ready: "就绪。粘贴 CREATE TABLE 语句或从编辑器加载。",
+      generating: "正在生成实体类…",
+      generated: "已生成实体类。保存前请检查内容。",
+      loaded: "已从编辑器加载 DDL。",
+      copied: "已复制到剪贴板。",
+      saved: "已保存到项目。",
+      noBridge: "此预览中无法使用 OpenIDEA 桥接。",
+      noDdl: "请先粘贴 CREATE TABLE 语句。",
+      noContent: "没有可复制或保存的内容，请先生成实体类。",
+      enterFileName: "请先填写文件名。",
+      hint: "支持 MySQL 与 PostgreSQL 的 CREATE TABLE。生成本地完成，不连接数据库。",
+      generate: "生成", load: "从编辑器加载", copy: "复制", save: "保存到项目",
+      ddlLabel: "CREATE TABLE DDL", outLabel: "生成的 Java 代码"
+    }
+  };
+  let lang = "en";
+  const byId = (id) => document.getElementById(id);
+  const ddl = byId("ddl");
+  const output = byId("output");
+  const style = byId("style");
+  const packageName = byId("package");
+  const fileName = byId("fileName");
+  const status = byId("status");
+  const language = byId("language");
+
+  function t(key) { return STRINGS[lang][key] || key; }
+  function setStatus(text, isError) {
+    status.textContent = text;
+    status.setAttribute("data-error", isError ? "true" : "false");
+  }
+  function send(op, extra) {
+    if (!window.openidea || typeof window.openidea.postMessage !== "function") {
+      setStatus(t("noBridge"), true);
+      return;
+    }
+    window.openidea.postMessage(JSON.stringify(Object.assign({ op: op }, extra || {})));
+  }
+  function applyLanguage() {
+    document.documentElement.lang = lang;
+    byId("generate").textContent = t("generate");
+    byId("loadEditor").textContent = t("load");
+    byId("copy").textContent = t("copy");
+    byId("save").textContent = t("save");
+    byId("ddlLabel").textContent = t("ddlLabel");
+    byId("outLabel").textContent = t("outLabel");
+    byId("hint").textContent = t("hint");
+  }
+  function doGenerate() {
+    if (!ddl.value.trim()) { setStatus(t("noDdl"), true); return; }
+    setStatus(t("generating"), false);
+    send("generate", { ddl: ddl.value, style: style.value, package: packageName.value.trim() });
+  }
+  function handleMessage(raw) {
+    let message;
+    try { message = JSON.parse(raw); } catch (_) { return; }
+    if (message.op === "state") {
+      if (typeof message.ddl === "string") ddl.value = message.ddl;
+      if (typeof message.output === "string") output.value = message.output;
+      if (typeof message.package === "string") packageName.value = message.package;
+      if (typeof message.style === "string") style.value = message.style;
+      setStatus(t("ready"), false);
+    } else if (message.op === "loaded") {
+      ddl.value = typeof message.ddl === "string" ? message.ddl : "";
+      setStatus(t("loaded"), false);
+    } else if (message.op === "generated") {
+      output.value = message.output || "";
+      if (message.fileName) fileName.value = message.fileName;
+      setStatus(t("generated"), false);
+    } else if (message.op === "copied") {
+      setStatus(t("copied"), false);
+    } else if (message.op === "saved") {
+      setStatus(t("saved") + " (" + message.path + ")", false);
+    } else if (message.op === "error") {
+      setStatus(message.error || "Error", true);
+    }
+  }
+  byId("generate").addEventListener("click", doGenerate);
+  byId("loadEditor").addEventListener("click", function () { send("load-editor", {}); });
+  byId("copy").addEventListener("click", function () {
+    if (!output.value.trim()) { setStatus(t("noContent"), true); return; }
+    send("copy", { text: output.value });
+  });
+  byId("save").addEventListener("click", function () {
+    if (!output.value.trim()) { setStatus(t("noContent"), true); return; }
+    if (!fileName.value.trim()) { setStatus(t("enterFileName"), true); return; }
+    send("save", { content: output.value, fileName: fileName.value.trim(), package: packageName.value.trim() });
+  });
+  language.addEventListener("change", function () { lang = language.value; applyLanguage(); });
+  ddl.addEventListener("keydown", function (event) {
+    if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) { event.preventDefault(); doGenerate(); }
+  });
+  applyLanguage();
+  setStatus(t("ready"), false);
+  if (window.openidea && typeof window.openidea.onMessage === "function") {
+    window.openidea.onMessage(handleMessage);
+    send("init", {});
+  } else {
+    setStatus(t("noBridge"), true);
+  }
+})();
+</script>
+</body>
+</html>
